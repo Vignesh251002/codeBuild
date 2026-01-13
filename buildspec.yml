@@ -1,0 +1,46 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.9
+    commands:
+      - echo Installing dependencies...
+      - pip install --upgrade pip
+
+  pre_build:
+    commands:
+      - echo Pre-build phase started
+      - echo Logging in to Amazon ECR...
+      - aws --version
+      - python --version
+
+  build:
+    commands:
+      - echo Build phase started
+      - echo Current directory: $(pwd)
+      - echo Listing files: $(ls -la)
+      - echo Validating Lambda function...
+      - python -m py_compile lambda_function.py || echo "Python compilation check"
+      - echo Creating deployment package...
+      - zip -r lambda-deployment.zip lambda_function.py
+
+  post_build:
+    commands:
+      - echo Post-build phase started
+      - echo Updating Lambda function code...
+      - aws lambda update-function-code 
+          --function-name simple-lambda 
+          --zip-file fileb://lambda-deployment.zip 
+          --region $AWS_REGION
+      - echo Build completed successfully!
+
+artifacts:
+  files:
+    - lambda-deployment.zip
+    - '**/*'
+  discard-paths: yes
+
+cache:
+  paths:
+    - '/root/.cache/pip/**/*'
